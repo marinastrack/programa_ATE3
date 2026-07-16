@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATE Matemática 3- Mapa de Aprendizaje Interactivo</title>
+    <!-- Tailwind CSS para diseño fluido y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter para alta legibilidad -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+        }
+        /* Efectos de brillo personalizados para dar aspecto de videojuego/skill tree */
+        .glow-indigo {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .glow-amber {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+        .node-line {
+            stroke-dasharray: 8;
+            animation: dash 30s linear infinite;
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -1000;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-4 py-4 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-indigo-600 rounded-xl text-white font-black text-xl shadow-lg shadow-indigo-500/20">
+                    M3
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-white via-slate-200 to-indigo-400 bg-clip-text text-transparent">
+                       ATE Matemática 3°Año (TM) 
+                    </h1>
+                    <p class="text-xs text-slate-400">Mapa de Aprendizaje y Ruta del Estudiante</p>
+                </div>
+            </div>
+            
+            <!-- Barra de Progreso Global -->
+            <div class="flex items-center gap-4 w-full md:w-auto md:min-w-[320px] bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                <div class="w-full">
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="text-slate-400">Progreso del Curso</span>
+                        <span id="progress-percent" class="text-indigo-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full w-0 transition-all duration-500 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 sm:px-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full">
+        
+        <!-- COLUMNA IZQUIERDA: El Mapa Visual (Canvas de Encuentros) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            <div class="bg-slate-900/50 rounded-2xl border border-slate-800 p-4 sm:p-6 flex flex-col h-[650px] relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4 z-10">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <span class="inline-block w-2 h-2 rounded-full bg-indigo-400"></span>
+                            Mapa de Ruta (Hitos de Aprendizaje)
+                        </h2>
+                        <p class="text-xs text-slate-400">Selecciona un nodo para revelar su contenido y herramientas</p>
+                    </div>
+                    <span class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700">10 Encuentros</span>
+                </div>
+
+                <!-- Contenedor del Mapa Visual Escaneable / Scrollable -->
+                <div class="flex-1 overflow-y-auto relative p-4 bg-slate-950/40 rounded-xl border border-slate-800/80 scrollbar-thin scrollbar-thumb-slate-800">
+                    
+                    <!-- Línea de Conexión de Fondo (SVG dinámico) -->
+                    <div class="absolute inset-0 pointer-events-none flex justify-center">
+                        <svg class="h-full w-full max-w-[400px]" xmlns="http://www.w3.org/2000/svg">
+                            <path id="connection-path" d="M 200, 40 Q 280, 110 200, 180 T 200, 320 T 200, 460 T 200, 600 T 200, 740 T 200, 880 T 200, 1020 T 200, 1160 T 200, 1300" 
+                                fill="none" stroke="#334155" stroke-width="4" class="node-line"/>
+                            <path id="active-connection-path" d="" 
+                                fill="none" stroke="#6366f1" stroke-width="4" class="node-line transition-all duration-500" style="stroke-dasharray: 8;"/>
+                        </svg>
+                    </div>
+
+                    <!-- Nodos de Ruta (Generados dinámicamente o estructurados de forma controlada) -->
+                    <div class="relative z-10 flex flex-col gap-12 py-4">
+                        <!-- Nodo 1 -->
+                        <div class="flex justify-start sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(1)" id="node-1" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-indigo-500 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-400 hover:shadow-lg hover:shadow-indigo-500/10">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-black border border-indigo-500/30">01</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-indigo-400 uppercase tracking-widest font-extrabold block">Bloque 1</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">El Concepto de Módulo</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 2 -->
+                        <div class="flex justify-end sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(2)" id="node-2" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">02</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-indigo-400 uppercase tracking-widest font-extrabold block">Bloque 1</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">El Universo de los Reales</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 3 -->
+                        <div class="flex justify-start sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(3)" id="node-3" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">03</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-teal-400 uppercase tracking-widest font-extrabold block">Bloque 2</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Trigonometría Geométrica I</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 4 -->
+                        <div class="flex justify-end sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(4)" id="node-4" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">04</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-teal-400 uppercase tracking-widest font-extrabold block">Bloque 2</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Triángulos Generales</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 5 -->
+                        <div class="flex justify-start sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(5)" id="node-5" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">05</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-purple-400 uppercase tracking-widest font-extrabold block">Bloque 3</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Comportamiento Periódico</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 6 -->
+                        <div class="flex justify-end sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(6)" id="node-6" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">06</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-purple-400 uppercase tracking-widest font-extrabold block">Bloque 3</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Ondas y sus Ecuaciones</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 7 -->
+                        <div class="flex justify-start sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(7)" id="node-7" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">07</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-orange-400 uppercase tracking-widest font-extrabold block">Bloque 4</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Crecimientos Rápidos</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 8 -->
+                        <div class="flex justify-end sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(8)" id="node-8" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">08</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-orange-400 uppercase tracking-widest font-extrabold block">Bloque 4</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Poder de los Logaritmos</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 9 -->
+                        <div class="flex justify-start sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(9)" id="node-9" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">09</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-pink-400 uppercase tracking-widest font-extrabold block">Bloque 5</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Números complejos</h4>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Nodo 10 -->
+                        <div class="flex justify-end sm:justify-center items-center w-full group">
+                            <button onclick="selectNode(10)" id="node-10" class="node-btn flex items-center gap-4 bg-slate-900 border-2 border-slate-800 p-4 rounded-xl w-full max-w-[340px] transition-all hover:scale-[1.03] text-left hover:border-indigo-500/50 hover:shadow-lg">
+                                <div class="node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700">10</div>
+                                <div class="truncate">
+                                    <span class="text-[10px] text-pink-400 uppercase tracking-widest font-extrabold block">Bloque 5</span>
+                                    <h4 class="font-bold text-slate-100 text-sm truncate">Operaciones con números complejos</h4>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: Detalles del Hito, Notas Simuladas y Fórmulas -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Panel de Detalles del Encuentro -->
+            <div class="bg-slate-900/50 rounded-2xl border border-slate-800 p-6 flex flex-col gap-5 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+                    <svg class="w-48 h-48 text-indigo-400" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                    </svg>
+                </div>
+
+                <div class="flex justify-between items-start z-10">
+                    <div>
+                        <span id="detail-block" class="text-xs font-bold text-indigo-400 uppercase tracking-widest">BLOQUE 1</span>
+                        <h3 id="detail-title" class="text-xl font-extrabold text-white mt-1">El Universo de los Reales</h3>
+                    </div>
+                    <div id="detail-badge" class="px-2.5 py-1 text-xs font-bold bg-slate-800 text-slate-300 rounded-full border border-slate-700 shrink-0">
+                        Encuentro 1
+                    </div>
+                </div>
+
+                <!-- Estado del Estudiante en este Encuentro -->
+                <div class="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800 z-10">
+                    <label class="flex items-center gap-3 cursor-pointer select-none">
+                        <input type="checkbox" id="class-checkbox" onchange="toggleCompleted()" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-slate-900">
+                        <div>
+                            <span class="text-xs font-bold text-slate-200 block">¿Clase Completada?</span>
+                            <span id="status-text" class="text-[10px] text-slate-400">Marcar para ver progreso general</span>
+                        </div>
+                    </label>
+                    <span id="badge-completed" class="hidden px-2 py-0.5 text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full font-bold">PROGRESO</span>
+                </div>
+
+                <!-- Detalle de Temario -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Contenidos del Encuentro</h4>
+                    <ul id="detail-contents" class="text-xs text-slate-300 space-y-2 list-disc pl-4">
+                        <!-- Cargados dinámicamente -->
+                    </ul>
+                </div>
+
+                <!-- Consejos del Docente -->
+                <div class="flex gap-3 items-start bg-indigo-500/5 p-4 rounded-xl border border-indigo-500/10">
+                    <span class="text-lg">💡</span>
+                    <div>
+                        <h5 class="text-xs font-bold text-indigo-300">Tip del Profe</h5>
+                        <p id="detail-tip" class="text-xs text-slate-400 leading-relaxed mt-1">
+                            La racionalización es clave para simplificar operaciones antes de usar valores trigonométricos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ficha de Fórmulas Inteligente del Bloque Seleccionado -->
+            <div class="bg-slate-900/50 rounded-2xl border border-slate-800 p-6 flex flex-col gap-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            📝 Ficha de Fórmulas Permitida
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Fórmulas clave que puedes tener a mano para tus apuntes de estudio.</p>
+                    </div>
+                    <button onclick="copyFormulas()" class="text-xs bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-1.5 px-3 rounded-lg transition-colors shadow-md">
+                        Copiar Fórmulas
+                    </button>
+                </div>
+
+                <!-- Fórmulas renderizadas dinámicamente -->
+                <div id="formula-container" class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-indigo-300 space-y-3 leading-relaxed">
+                    <!-- Dinámicas -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer descriptivo -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-4 px-6 text-center text-xs text-slate-500 mt-8">
+        Diseñado bajo metodología de Aprendizaje Invertido y Evaluación Continua. ATE Matemática 3º Año 
+    </footer>
+
+    <script>
+        // Datos maestros de los 10 Encuentros (Sin referencias de evaluación ni notas)
+        const encounters = {
+            1: {
+                id: 1,
+                blockNum: 1,
+                blockName: "Reales y Módulo",
+                title: "El Concepto de Módulo",
+                contents: [
+                    "Definición geométrica de Módulo (distancia al origen).",
+                    "Ecuaciones sencillas con valor absoluto.",
+                    "Inecuaciones con módulo y representación de intervalos de solución."
+                ],
+                tip: "Piensa en el módulo siempre como una distancia. Por ejemplo, |x - 2| ≤ 3 significa 'todos los números cuya distancia a 2 es menor o igual a 3'.",
+                formulas: [
+                    "• Definición de Módulo: |x| = d(x, 0)",
+                    "• Inecuación menor: |x - c| ≤ r ⟺ c - r ≤ x ≤ c + r",
+                    "• Inecuación mayor: |x - c| ≥ r ⟺ x ≤ c - r O x ≥ c + r"
+                ]
+            },
+            2: {
+                id: 2,
+                blockNum: 1,
+                blockName: "Reales y Módulo",
+                title: "El Universo de los Reales",
+                contents: [
+                    "Revisión integral del conjunto de los números Reales ℝ.",
+                    "Ubicación gráfica y exacta de reales en la recta numérica.",
+                    "Operaciones con radicales aritméticos.",
+                    "Racionalización de denominadores (casos simples)."
+                ],
+                tip: "No dejes pasar ninguna duda de radicación. La racionalización te servirá para entender los valores exactos en los próximos temas.",
+                formulas: [
+                    "• Multiplicación de raíces: √(a · b) = √a · √b",
+                    "• Racionalización Caso 1 (Simple): a / √b = (a · √b) / b",
+                    "• Extracción de factores: √(a² · b) = a · √b"
+                ]
+            },
+            3: {
+                id: 3,
+                blockNum: 2,
+                blockName: "Trigonometría Geométrica",
+                title: "Trigonometría Geométrica I",
+                contents: [
+                    "Sistemas de medición de ángulos: Sexagesimal (grados) y Circular (radianes).",
+                    "Conversión rápida de grados a radianes.",
+                    "Razones trigonométricas (Seno, Coseno, Tangente) en triángulos rectángulos."
+                ],
+                tip: "Usa el acrónimo SOH-CAH-TOA para recordar fácilmente qué lados del triángulo vinculan cada función.",
+                formulas: [
+                    "• Conversión: π rad = 180°",
+                    "• sen(θ) = Opuesto / Hipotenusa (SOH)",
+                    "• cos(θ) = Adyacente / Hipotenusa (CAH)",
+                    "• tan(θ) = Opuesto / Adyacente (TOA)"
+                ]
+            },
+            4: {
+                id: 4,
+                blockNum: 2,
+                blockName: "Trigonometría Geométrica",
+                title: "Triángulos Generales",
+                contents: [
+                    "Resolución de triángulos no rectángulos (oblicuángulos).",
+                    "Teorema del Seno: aplicaciones prácticas.",
+                    "Teorema del Coseno: cuándo y cómo usarlo según los datos dados."
+                ],
+                tip: "Usa el Teorema del Seno cuando conozcas un ángulo y su lado opuesto. Usa el del Coseno si tienes los tres lados, o dos lados y el ángulo comprendido entre ellos.",
+                formulas: [
+                    "• Teorema del Seno: a / sen(A) = b / sen(B) = c / sen(C)",
+                    "• Teorema del Coseno: a² = b² + c² - 2·b·c·cos(A)",
+                    "• Suma de ángulos: A + B + C = 180°"
+                ]
+            },
+            5: {
+                id: 5,
+                blockNum: 3,
+                blockName: "Trigonometría Analítica",
+                title: "Comportamiento Periódico",
+                contents: [
+                    "Relación Pitagórica fundamental (sen²x + cos²x = 1).",
+                    "Simplificación de identidades trigonométricas básicas.",
+                    "Introducción conceptual a la oscilación periódica."
+                ],
+                tip: "Trata de pasar siempre todas las razones de la identidad a términos de sen(x) y cos(x). Eso simplifica el 90% de los ejercicios.",
+                formulas: [
+                    "• Identidad Pitagórica: sen²(x) + cos²(x) = 1",
+                    "• Definición de Tangente: tan(x) = sen(x) / cos(x)",
+                    "• Relación complementaria: sen²(x) = 1 - cos²(x)"
+                ]
+            },
+            6: {
+                id: 6,
+                blockNum: 3,
+                blockName: "Trigonometría Analítica",
+                title: "Ondas y sus Ecuaciones",
+                contents: [
+                    "Análisis completo de funciones trigonométricas con transformaciones.",
+                    "Análisis de Amplitud, Período, Ángulo de Desfase y Desplazamiento.",
+                    "Ecuaciones trigonométricas básicas en el intervalo [0, 2π)."
+                ],
+                tip: "La amplitud te dice qué tan alta es la onda, mientras que el período te dice cuánto tarda en repetir su ciclo. No los confundas.",
+                formulas: [
+                    "• Ecuación general: y = A · sen(B(x - C)) + D",
+                    "• Amplitud = |A|  |  Período (T) = 2π / |B|",
+                    "• Desplazamiento Vertical = D"
+                ]
+            },
+            7: {
+                id: 7,
+                blockNum: 4,
+                blockName: "Exponencial y Logarítmica",
+                title: "Crecimientos Rápidos",
+                contents: [
+                    "Función exponencial: gráficos, asíntota horizontal, dominio e imagen.",
+                    "Función logarítmica: gráficos, asíntota vertical, dominio e imagen.",
+                    "La relación de inversa (simetría geométrica respecto a y = x)."
+                ],
+                tip: "Recuerda que una función exponencial nunca toca su asíntota horizontal, mientras que la logarítmica tiene una asíntota vertical y su dominio está restringido a números positivos.",
+                formulas: [
+                    "• Exponencial base: f(x) = a^x  (a > 0, a ≠ 1)",
+                    "• Logarítmica base: g(x) = log_a(x) (x > 0)",
+                    "• Relación inversa: a^y = x ⟺ y = log_a(x)"
+                ]
+            },
+            8: {
+                id: 8,
+                blockNum: 4,
+                blockName: "Exponencial y Logarítmica",
+                title: "Poder de los Logaritmos",
+                contents: [
+                    "Propiedades algebraicas de los logaritmos (multiplicación, división, potencias).",
+                    "Ecuaciones exponenciales y logarítmicas utilizando cambio de base.",
+                    "Modelización de problemas prácticos de crecimiento y caída."
+                ],
+                tip: "Usa el cambio de base cuando tengas bases incompatibles en tu calculadora, y no olvides verificar si los valores obtenidos no anulan los argumentos logarítmicos.",
+                formulas: [
+                    "• log_a(u · v) = log_a(u) + log_a(v)",
+                    "• log_a(u / v) = log_a(u) - log_a(v)",
+                    "• log_a(u^k) = k · log_a(u)",
+                    "• Cambio de base: log_b(x) = ln(x) / ln(b) = log(x) / log(b)"
+                ]
+            },
+            9: {
+                id: 9,
+                blockNum: 5,
+                blockName: "Números Complejos",
+                title: "Cierre Integrador y Repaso",
+                contents: [
+                    "Representación gráfica en el plano complejo.",
+                    "Módulo y argumento de un complejo.",
+                    "Conversión de binómica a Formas Polar y Trigonométrica.",
+                   
+                ],
+                tip: "Para calcular el argumento (ángulo), ten mucho cuidado con el cuadrante donde se ubica el complejo real e imaginario para aplicar correcciones si es necesario.",
+                formulas: [
+                    "• Módulo: |z| = r = √(a² + b²)",
+                    "• Argumento: θ = arctan(b / a)",
+                    "• Forma Polar: z = r_θ",
+                    "• Forma Trigonométrica: z = r(cos θ + i sen θ)"
+                ]
+            },
+            10: {
+                id: 10,
+                blockNum: 5,
+                blockName: "Números Complejos",
+                title: "Operaciones con números complejos",
+                contents: [
+                    "Introducción a la unidad imaginaria i (i² = -1) y potencias cíclicas.",
+                    "Expresión en forma binómica: z = a + bi.",
+                    "Operaciones en forma binómica: suma, resta, producto y división (conjugado)."
+                ],
+                tip: "La división se resuelve multiplicando numerador y denominador por el conjugado del divisor, convirtiendo el denominador en un número real.",
+                formulas: [
+                    "• Unidad Imaginaria: i² = -1",
+                    "• Conjugado de z = a + bi: z̄ = a - bi",
+                    "• Producto por conjugado: z · z̄ = a² + b²"
+                ]
+            }
+        };
+
+        // Estado del Estudiante (en memoria local de la sesión)
+        let studentState = {
+            completedClasses: [1], // Clase 1 empieza hecha de forma conceptual
+            activeNodeId: 1
+        };
+
+        window.onload = function() {
+            // Inicializar vista con el nodo 1
+            selectNode(1);
+            updateGlobalUI();
+        }
+
+        // Seleccionar un nodo del mapa
+        function selectNode(id) {
+            studentState.activeNodeId = id;
+            
+            // Actualizar clase activa en los botones visuales
+            document.querySelectorAll('.node-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'glow-indigo', 'bg-indigo-950/20');
+                btn.classList.add('border-slate-800');
+            });
+            
+            const activeBtn = document.getElementById(`node-${id}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-800');
+                activeBtn.classList.add('border-indigo-500', 'glow-indigo', 'bg-indigo-950/20');
+            }
+
+            // Obtener los datos del nodo
+            const data = encounters[id];
+            
+            // Cargar datos en el Panel de Detalles
+            document.getElementById('detail-block').innerText = `BLOQUE ${data.blockNum} - ${data.blockName}`;
+            document.getElementById('detail-title').innerText = data.title;
+            document.getElementById('detail-badge').innerText = `Encuentro ${data.id}`;
+            document.getElementById('detail-tip').innerText = data.tip;
+
+            // Renderizar contenidos del hito
+            const contentsUl = document.getElementById('detail-contents');
+            contentsUl.innerHTML = '';
+            data.contents.forEach(item => {
+                const li = document.createElement('li');
+                li.innerText = item;
+                contentsUl.appendChild(li);
+            });
+
+            // Configurar Checkbox de completado
+            const checkbox = document.getElementById('class-checkbox');
+            checkbox.checked = studentState.completedClasses.includes(id);
+            updateCheckboxStatusText(checkbox.checked);
+
+            // Renderizar fórmulas del bloque
+            const formulaContainer = document.getElementById('formula-container');
+            formulaContainer.innerHTML = '';
+            data.formulas.forEach(form => {
+                const div = document.createElement('div');
+                div.className = "py-1 border-b border-slate-900 last:border-0";
+                div.innerText = form;
+                formulaContainer.appendChild(div);
+            });
+
+            // Actualizar línea de conexión visual
+            updateActiveSVGLine();
+        }
+
+        // Marcar/Desmarcar completado
+        function toggleCompleted() {
+            const id = studentState.activeNodeId;
+            const checkbox = document.getElementById('class-checkbox');
+            const isChecked = checkbox.checked;
+
+            if (isChecked) {
+                if (!studentState.completedClasses.includes(id)) {
+                    studentState.completedClasses.push(id);
+                }
+            } else {
+                studentState.completedClasses = studentState.completedClasses.filter(c => c !== id);
+            }
+
+            updateCheckboxStatusText(isChecked);
+            updateGlobalUI();
+        }
+
+        function updateCheckboxStatusText(completed) {
+            const textSpan = document.getElementById('status-text');
+            const badge = document.getElementById('badge-completed');
+            if (completed) {
+                textSpan.innerText = "¡Clase superada! Sumando conocimientos.";
+                textSpan.className = "text-[10px] text-emerald-400 font-medium";
+                badge.classList.remove('hidden');
+            } else {
+                textSpan.innerText = "Marcar para ver progreso general";
+                textSpan.className = "text-[10px] text-slate-400";
+                badge.classList.add('hidden');
+            }
+        }
+
+        // Actualizar datos globales (Barra e indicadores del header)
+        function updateGlobalUI() {
+            // Calcular porcentaje completado (número de clases marcadas de 10)
+            const pct = Math.round((studentState.completedClasses.length / 10) * 100);
+            document.getElementById('progress-percent').innerText = `${pct}%`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            // Cambiar estados visuales de los nodos del mapa si están completados
+            for (let i = 1; i <= 10; i++) {
+                const numBox = document.querySelector(`#node-${i} .node-num`);
+                if (numBox) {
+                    if (studentState.completedClasses.includes(i)) {
+                        numBox.innerHTML = "✓";
+                        numBox.className = "node-num shrink-0 w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black border border-emerald-500/30 glow-emerald";
+                    } else {
+                        numBox.innerHTML = i < 10 ? `0${i}` : "10";
+                        // Mantener clases de estilo neutrales si no está completado
+                        numBox.className = "node-num shrink-0 w-10 h-10 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-black border border-slate-700";
+                    }
+                }
+            }
+
+            updateActiveSVGLine();
+        }
+
+        // Copiar fórmulas al portapapeles
+        function copyFormulas() {
+            const activeData = encounters[studentState.activeNodeId];
+            const textToCopy = `Fórmulas autorizadas - Bloque ${activeData.blockNum} (${activeData.blockName}):\n` + activeData.formulas.join('\n');
+            
+            // Uso de execCommand debido a las directivas de seguridad en iFrames
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                // Alerta sutil dentro del mismo botón sin usar alert() tradicional
+                const copyBtn = document.querySelector('button[onclick="copyFormulas()"]');
+                const origText = copyBtn.innerText;
+                copyBtn.innerText = "¡Copiado!";
+                copyBtn.classList.remove('bg-indigo-600');
+                copyBtn.classList.add('bg-emerald-600');
+                setTimeout(() => {
+                    copyBtn.innerText = origText;
+                    copyBtn.classList.remove('bg-emerald-600');
+                    copyBtn.classList.add('bg-indigo-600');
+                }, 2000);
+            } catch (err) {
+                console.error('Error al copiar fórmulas', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Actualizar la línea de ruta activa en base al nodo seleccionado
+        function updateActiveSVGLine() {
+            const activeId = studentState.activeNodeId;
+            const activePath = document.getElementById('active-connection-path');
+            
+            // Ajustar dinámicamente la altura de la conexión azul en base al scroll y nodo actual
+            // Simulación matemática simple de la proporción de recorrido en el SVG
+            const totalNodes = 10;
+            const progressRatio = (activeId - 1) / (totalNodes - 1);
+            
+            // El SVG tiene un recorrido lineal aproximado de 1300 de alto
+            const activeLength = progressRatio * 1300;
+            
+            // Dibujar ruta azul progresiva
+            activePath.setAttribute('d', `M 200, 40 Q 280, 110 200, 180 T 200, 320 T 200, 460 T 200, 600 T 200, 740 T 200, 880 T 200, 1020 T 200, 1160 T 200, 1300`);
+            activePath.style.strokeDasharray = `${activeLength}, 1500`;
+        }
+    </script>
+</body>
+</html>
